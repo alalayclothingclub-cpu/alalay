@@ -1,0 +1,48 @@
+:root{box-sizing:border-box;--bg:#fbf7ec;--fg:#141414;--card:#fff;--mut:#6b655a;--line:#e4dccb;--tan:#e8d9b8;--ok:#2f7d4f;--bad:#b3392f}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141414;--fg:#f5efe0;--card:#1f1f1f;--mut:#a39b8a;--line:#333;--tan:#3a3426;--ok:#5fc287;--bad:#ef7b6f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url(logo.jpg) center/contain no-repeat;opacity:.08;mix-blend-mode:multiply}
+@media (prefers-color-scheme:dark){body::before{filter:invert(1);mix-blend-mode:screen;opacity:.07}}
+header,main,footer{position:relative;z-index:1}
+header{text-align:center;padding:22px 14px 8px}
+.logo{font-family:"Alfa Slab One",Georgia,serif;font-size:42px;letter-spacing:2px;line-height:1;color:var(--fg);text-decoration:none}
+.sub{font-size:11px;letter-spacing:3px;margin-top:6px;color:var(--mut)}
+nav{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+nav a,nav button,.chip,.btn{font:inherit;border:2px solid var(--fg);background:transparent;color:var(--fg);padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:700;text-decoration:none;display:inline-block}
+nav button.on,nav a.on,.chip.on,.btn{background:var(--fg);color:var(--bg)}
+.btn.sm{padding:3px 10px;font-size:12px;margin:2px}.btn.ghost{background:transparent;color:var(--fg)}
+main{max-width:980px;margin:0 auto;padding:12px 14px 40px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px 14px 30px}
+.lead{text-align:center;color:var(--mut);margin:6px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}
+.chip{padding:4px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;background:var(--card);border:2px solid var(--fg);border-radius:12px;overflow:hidden;cursor:pointer;color:var(--fg);text-decoration:none;display:block}
+.card img,.ph{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.ph{display:flex;align-items:center;justify-content:center;background:var(--tan);font:64px "Alfa Slab One",Georgia,serif}
+.ct{padding:8px 10px}.ct h3{margin:0;font-size:14px}.ct p{margin:2px 0 0;font-weight:800}
+.card.sold img,.card.sold .ph{opacity:.35}
+.tag{position:absolute;top:8px;left:8px;background:var(--fg);color:var(--bg);font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:1px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:14px;z-index:20}
+#modal[hidden],[hidden]{display:none!important}
+.mb{background:var(--bg);border:2px solid var(--fg);border-radius:14px;max-width:420px;width:100%;max-height:92vh;overflow:auto}
+.mb .in{padding:14px}.mb h2{margin:0 0 4px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.box h3{margin:0 0 8px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.kp div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 10px}
+.kp small{color:var(--mut);display:block}.kp b{font-size:18px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:8px}
+input,textarea{font:inherit;width:100%;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+input[type=file]{border:0;padding:4px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.row:first-child{border-top:0}
+.th{width:44px;height:56px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle}
+.in{color:var(--ok)}.out{color:var(--bad)}
+.acts{text-align:right;flex-shrink:0}
+.hero{text-align:center;padding:10px 0 4px}.hero img{max-width:240px;width:70%;border-radius:12px}
+.hero h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px;margin:14px 0 6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0 24px}
+.steps div{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px}
+h2.t{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;text-align:center;margin:26px 0 10px}

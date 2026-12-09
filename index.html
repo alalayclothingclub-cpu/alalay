@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alalay Clothing Club · La Paz, Bolivia</title><link rel="icon" href="logo.jpg">
+<meta name="description" content="Alalay Clothing Club: ropa en piezas únicas, lavada y planchada, desde La Paz, Bolivia.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Alalay Clothing Club"><meta property="og:title" content="Alalay Clothing Club · La Paz, Bolivia"><meta property="og:description" content="Piezas únicas de ropa, lavadas y planchadas. Un solo ejemplar de cada una."><meta property="og:image" content="https://alalay-ca6d1-3de57.web.app/logo.jpg"><meta property="og:url" content="https://alalay-ca6d1-3de57.web.app/"><meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alalay.css"></head><body>
+<header><a class="logo" href="index.html">ALALAY</a><div class="sub">CLOTHING CLUB · LA PAZ · BOLIVIA</div>
+<nav><a class="on" href="index.html">Inicio</a><a href="catalogo.html">Catálogo</a></nav></header>
+<main>
+<section class="hero"><img src="logo.jpg" alt="Alalay Clothing Club"><h1>Ropa con carácter, desde La Paz</h1>
+<p class="lead">Piezas únicas, lavadas y planchadas, listas para estrenar. Un solo ejemplar de cada una.</p>
+<a class="btn" href="catalogo.html">Ver el catálogo</a></section>
+<h2 class="t">Cómo comprar</h2>
+<div class="steps"><div><b>1. Elige</b><br>Mira el catálogo y encuentra tu pieza. Cada una es única y no tiene tallas: te damos las medidas.</div><div><b>2. Escríbenos</b><br>Con un clic te abre WhatsApp con tu pedido listo para enviar.</div><div><b>3. Recíbela</b><br>Coordinamos entrega o recojo en La Paz.</div></div>
+<h2 class="t">Últimas piezas</h2><div id="ult" class="grid"></div>
+<h2 class="t">Contacto</h2>
+<p class="lead">Escríbenos por WhatsApp o síguenos en redes.</p>
+<nav id="cn"></nav></main>
+<footer>© Alalay Clothing Club · La Paz, Bolivia</footer>
+<script src="firebase-config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const {firebaseConfig,WHATSAPP,INSTAGRAM,TIKTOK}=window.ALALAY;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bs=n=>"Bs "+Number(n||0).toLocaleString("es-BO",{maximumFractionDigits:2});
+$("#cn").innerHTML=`<a href="https://wa.me/${esc(WHATSAPP)}" target="_blank" rel="noopener">WhatsApp</a><a href="${esc(INSTAGRAM)}" target="_blank" rel="noopener">Instagram</a><a href="${esc(TIKTOK)}" target="_blank" rel="noopener">TikTok</a>`;
+if(firebaseConfig.apiKey.startsWith("PEGA"))$("#ult").innerHTML="";
+else{const fbApp=initializeApp(firebaseConfig);let db;
+ try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fbApp)}
+ onSnapshot(collection(db,"catalogo"),s=>{
+ const l=s.docs.map(d=>d.data()).filter(i=>!i.vendida).sort((a,b)=>b.ts-a.ts).slice(0,4);
+ $("#ult").innerHTML=l.map(i=>`<a class="card" href="catalogo.html">${i.mini?`<img src="${i.mini}" alt="${esc(i.nombre)}" loading="lazy">`:`<div class="ph">${esc(i.nombre.slice(0,1))}</div>`}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${bs(i.precio)}</p></div></a>`).join("")||'<p class="lead" style="grid-column:1/-1">Pronto subiremos nuevas piezas.</p>'},()=>{})};
+</script></body></html>

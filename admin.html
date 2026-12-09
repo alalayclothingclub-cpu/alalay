@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Alalay · Admin</title><link rel="icon" href="logo.jpg">
+<link rel="manifest" href="manifest-admin.json">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Alalay Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141414">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alalay.css"></head><body>
+<header><a class="logo" href="admin.html">ALALAY</a><div class="sub">PANEL PRIVADO</div>
+<nav id="tabs" hidden><button id="t-piezas" data-a="tab" data-v="piezas">Piezas</button><button id="t-ventas" data-a="tab" data-v="ventas">Historial de ventas</button><button id="t-dinero" data-a="tab" data-v="dinero">Ingresos y egresos</button><a href="catalogo.html" target="_blank">Ver catálogo</a><a href="index.html" target="_blank">Ver sitio</a><button data-a="out">Salir</button><button id="inst" hidden>Instalar app</button></nav></header>
+<main>
+<div id="net" class="box" hidden style="text-align:center;font-weight:700"></div>
+<section class="box" id="addbox" hidden><h3>Nueva pieza (queda como borrador; la compra se anota como egreso)</h3>
+<div class="f"><input id="n" placeholder="Nombre"><input id="c" placeholder="Categoría (Poleras, Jeans…)"><input id="co" type="number" placeholder="Costo Bs"><input id="p" type="number" placeholder="Precio Bs"></div>
+<textarea id="d" rows="2" placeholder="Descripción, medidas, estado…"></textarea>
+<p><input id="ph" type="file" accept="image/*"> <span id="pv"></span></p><button class="btn" data-a="add">Guardar pieza</button></section>
+<section class="box" id="gastobox" hidden><h3>Registrar egreso (lavado, bolsas, envío, publicidad…)</h3><div class="f"><input id="gc" placeholder="Concepto"><input id="ga" type="number" placeholder="Monto Bs"></div><button class="btn" data-a="gasto">Registrar egreso</button></section>
+<div id="app"></div></main>
+<script src="firebase-config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,addDoc,updateDoc,deleteDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const {firebaseConfig,WHATSAPP,INSTAGRAM,TIKTOK}=window.ALALAY;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bs=n=>"Bs "+Number(n||0).toLocaleString("es-BO",{maximumFractionDigits:2});
+const day=()=>new Date().toISOString().slice(0,10);
+if(firebaseConfig.apiKey.startsWith("PEGA")){$("#app").innerHTML='<div class="box"><h3>Falta configurar Firebase</h3><p>Abre <b>firebase-config.js</b> y pega los datos de tu proyecto.</p></div>';throw 0}
+const app=initializeApp(firebaseConfig),au=getAuth(app);let db;
+try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(app)}
+const col=n=>collection(db,n),dc=(n,i)=>doc(db,n,i);
+let pend={p:false,m:false},P=[],M=[],tab="piezas",user=null,mini="",big="",started=false;
+const byTs=(a,b)=>(b.ts||0)-(a.ts||0);
+function start(){if(started)return;started=true;
+ onSnapshot(col("piezas"),{includeMetadataChanges:true},s=>{pend.p=s.metadata.hasPendingWrites;P=s.docs.map(d=>({id:d.id,...d.data()})).sort(byTs);draw()},e=>alert("Error: "+e.message));
+ onSnapshot(col("movimientos"),{includeMetadataChanges:true},s=>{pend.m=s.metadata.hasPendingWrites;M=s.docs.map(d=>({id:d.id,...d.data()})).sort(byTs);draw()},e=>alert("Error: "+e.message))}
+onAuthStateChanged(au,u=>{user=u;if(u)start();draw()});
+const comp=(f,m,q)=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",q))};im.src=fr.result};fr.readAsDataURL(f)});
+const login=()=>`<div class="box" style="max-width:340px;margin:20px auto"><h3>Entrar</h3><div class="f"><input id="em" type="email" placeholder="Correo de la marca"><input id="pw" type="password" placeholder="Contraseña"></div><button class="btn" data-a="login">Entrar</button>${location.protocol=="file:"?`<p><small>Abierto como archivo. Si el inicio de sesión falla, abre el panel con iniciar-local.cmd.</small></p>`:""}</div>`;
+const th=p=>p.mini?`<img class="th" src="${p.mini}" alt="">`:"";
+function vPiezas(){const l=P.filter(p=>p.estado!="vendida");
+ return `<div class="box"><h3>Piezas disponibles (${l.length})</h3>${l.map(p=>`<div class="row"><span>${th(p)}${p.enCatalogo?"🟢":"📝"} <b>${esc(p.nombre)}</b><br><small>${esc(p.categoria)} · costo ${bs(p.costo)} → ${bs(p.precio)} · ${p.enCatalogo?"En el catálogo":"Borrador"}</small></span><span class="acts">${p.enCatalogo?`<button class="btn sm ghost" data-a="unpub" data-v="${p.id}">Quitar del catálogo</button>`:`<button class="btn sm" data-a="pub" data-v="${p.id}">Publicar</button>`}<button class="btn sm" data-a="sell" data-v="${p.id}">Vendida</button><button class="btn sm ghost" data-a="price" data-v="${p.id}">Precio</button><button class="btn sm ghost" data-a="del" data-v="${p.id}">Borrar</button></span></div>`).join("")||"No hay piezas disponibles. Agrega la primera arriba."}</div>`}
+function vVentas(){const l=P.filter(p=>p.estado=="vendida").sort((a,b)=>(b.fechaVenta||"").localeCompare(a.fechaVenta||""));const g=l.reduce((a,p)=>a+(p.precioVenta||0)-(p.costo||0),0);
+ return `<div class="kp"><div><small>Piezas vendidas</small><b>${l.length}</b></div><div><small>Ganancia en piezas vendidas</small><b class="${g>=0?"in":"out"}">${bs(g)}</b></div></div><div class="box"><h3>Historial de ventas</h3>${l.map(p=>`<div class="row"><span>${th(p)}✅ <b>${esc(p.nombre)}</b><br><small>${p.fechaVenta||""} · costo ${bs(p.costo)}${p.enCatalogo?" · sigue en el catálogo como VENDIDO":""}</small></span><span class="acts"><b class="in">${bs(p.precioVenta)}</b><br><small>ganancia ${bs((p.precioVenta||0)-(p.costo||0))}</small><br>${p.enCatalogo?`<button class="btn sm ghost" data-a="unpub" data-v="${p.id}">Quitar del catálogo</button>`:""}<button class="btn sm ghost" data-a="undo" data-v="${p.id}">Deshacer venta</button></span></div>`).join("")||"Aún no hay ventas"}</div>`}
+function vDinero(){const s=t=>M.filter(m=>m.tipo==t).reduce((a,m)=>a+m.monto,0),I=s("ingreso"),O=s("egreso"),st=P.filter(p=>p.estado!="vendida");
+ return `<div class="kp"><div><small>Ingresos (ventas)</small><b class="in">${bs(I)}</b></div><div><small>Egresos (compras y gastos)</small><b class="out">${bs(O)}</b></div><div><small>Utilidad</small><b>${bs(I-O)}</b></div><div><small>Inventario a costo</small><b>${bs(st.reduce((a,p)=>a+(p.costo||0),0))}</b></div></div><div class="box"><h3>Movimientos</h3>${M.slice(0,60).map(m=>`<div class="row"><span>${m.fecha} · ${esc(m.concepto)}</span><b class="${m.tipo=="ingreso"?"in":"out"}">${m.tipo=="ingreso"?"+":"−"}${bs(m.monto)}</b></div>`).join("")||"Sin movimientos"}</div>`}
+function net(){const b=$("#net"),off=!navigator.onLine;b.hidden=!(off||pend.p||pend.m);b.textContent=off?"Sin conexión: sigue trabajando, los cambios se guardan en este dispositivo y se sincronizan solos cuando vuelva internet.":"⏳ Sincronizando cambios…"}
+addEventListener("online",net);addEventListener("offline",net);
+function draw(){net();const L=!!user;$("#tabs").hidden=!L;$("#addbox").hidden=!(L&&tab=="piezas");$("#gastobox").hidden=!(L&&tab=="dinero");
+ ["piezas","ventas","dinero"].forEach(t=>$("#t-"+t).classList.toggle("on",t==tab));
+ $("#app").innerHTML=!L?login():tab=="piezas"?vPiezas():tab=="ventas"?vVentas():vDinero()}
+const w=p=>(p.catch(e=>alert("No se pudo guardar: "+e.message)),p);
+const mov=(tipo,concepto,monto,piezaId)=>w(addDoc(col("movimientos"),{fecha:day(),ts:Date.now(),tipo,concepto,monto,piezaId:piezaId||null}));
+async function act(a,v){const p=P.find(x=>x.id==v);
+ if(a=="tab"){tab=v;draw()}
+ else if(a=="login")await signInWithEmailAndPassword(au,$("#em").value.trim(),$("#pw").value).catch(()=>alert("Correo o contraseña incorrectos. El primer inicio de sesión necesita internet."));
+ else if(a=="out")await signOut(au);
+ else if(a=="add"){const n=$("#n").value.trim(),pr=+$("#p").value,co=+$("#co").value||0;if(!n||!pr){alert("Falta nombre o precio");return}
+  const id=doc(col("piezas")).id;
+  w(setDoc(dc("piezas",id),{nombre:n,categoria:$("#c").value.trim()||"Otros",costo:co,precio:pr,descripcion:$("#d").value.trim(),estado:"borrador",enCatalogo:false,fecha:day(),ts:Date.now(),mini,grande:big}));
+  if(co)mov("egreso","Compra: "+n,co,id);
+  ["n","c","co","p","d","ph"].forEach(i=>$("#"+i).value="");mini=big="";$("#pv").textContent=""}
+ else if(a=="pub"&&p){w(setDoc(dc("catalogo",v),{nombre:p.nombre,categoria:p.categoria,precio:p.precio,descripcion:p.descripcion,mini:p.mini||"",vendida:false,ts:Date.now()}));
+  w(setDoc(dc("fotos",v),{img:p.grande||p.mini||""}));w(updateDoc(dc("piezas",v),{enCatalogo:true,estado:"publicada"}))}
+ else if(a=="unpub"&&p){w(deleteDoc(dc("catalogo",v)));w(deleteDoc(dc("fotos",v)));w(updateDoc(dc("piezas",v),{enCatalogo:false,estado:p.estado=="vendida"?"vendida":"borrador"}))}
+ else if(a=="sell"&&p){const pv=parseFloat(prompt("Precio final de venta (Bs)",p.precio));if(!(pv>=0))return;
+  w(updateDoc(dc("piezas",v),{estado:"vendida",precioVenta:pv,fechaVenta:day()}));if(p.enCatalogo)w(updateDoc(dc("catalogo",v),{vendida:true}));mov("ingreso","Venta: "+p.nombre,pv,v)}
+ else if(a=="undo"&&p){if(!confirm("¿Deshacer esta venta? La pieza vuelve a estar disponible."))return;
+  w(updateDoc(dc("piezas",v),{estado:p.enCatalogo?"publicada":"borrador",precioVenta:null,fechaVenta:null}));if(p.enCatalogo)w(updateDoc(dc("catalogo",v),{vendida:false}));
+  for(const m of M.filter(m=>m.piezaId==v&&m.tipo=="ingreso"))w(deleteDoc(dc("movimientos",m.id)))}
+ else if(a=="price"&&p){const pr=parseFloat(prompt("Nuevo precio (Bs)",p.precio));if(!(pr>0))return;w(updateDoc(dc("piezas",v),{precio:pr}));if(p.enCatalogo)w(updateDoc(dc("catalogo",v),{precio:pr}))}
+ else if(a=="del"&&p){if(!confirm("¿Borrar esta pieza? Sus movimientos de dinero se mantienen."))return;w(deleteDoc(dc("catalogo",v)));w(deleteDoc(dc("fotos",v)));w(deleteDoc(dc("piezas",v)))}
+ else if(a=="gasto"){const c=$("#gc").value.trim(),m=+$("#ga").value;if(!c||!(m>0)){alert("Falta concepto o monto");return}mov("egreso",c,m);$("#gc").value=$("#ga").value=""}}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;try{await act(b.dataset.a,b.dataset.v)}catch(err){alert("Error: "+err.message)}});
+document.addEventListener("change",async e=>{if(e.target.id=="ph"&&e.target.files[0]){$("#pv").textContent="Procesando…";const f=e.target.files[0];mini=await comp(f,420,.7);big=await comp(f,900,.75);$("#pv").textContent="Foto lista ✓ ("+Math.round((mini.length+big.length)/1024)+" KB)"}});
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0){addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(function(){})})}
+var ip=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();ip=e;var b=document.getElementById('inst');b.hidden=false;b.onclick=function(){b.hidden=true;ip.prompt();ip=null}});
+addEventListener('appinstalled',function(){document.getElementById('inst').hidden=true});
+</script></body></html>

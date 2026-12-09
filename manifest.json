@@ -1,0 +1,23 @@
+{
+  "name": "Alalay Clothing Club",
+  "short_name": "ALALAY",
+  "description": "Piezas únicas de ropa, lavadas y planchadas, desde La Paz, Bolivia.",
+  "lang": "es",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7ec",
+  "theme_color": "#141414",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Catálogo", "url": "./catalogo.html", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}

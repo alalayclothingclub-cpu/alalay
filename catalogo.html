@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo · Alalay Clothing Club</title><link rel="icon" href="logo.jpg">
+<meta name="description" content="Catálogo de piezas únicas de Alalay Clothing Club, La Paz, Bolivia.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Alalay Clothing Club"><meta property="og:title" content="Catálogo · Alalay Clothing Club"><meta property="og:description" content="Mira las piezas únicas disponibles. Si se va, no vuelve."><meta property="og:image" content="https://alalay-ca6d1-3de57.web.app/logo.jpg"><meta property="og:url" content="https://alalay-ca6d1-3de57.web.app/catalogo.html"><meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="alalay.css"></head><body>
+<header><a class="logo" href="index.html">ALALAY</a><div class="sub">CLOTHING CLUB · LA PAZ · BOLIVIA</div>
+<nav><a href="index.html">Inicio</a><a class="on" href="catalogo.html">Catálogo</a></nav></header>
+<main id="app"><p class="lead">Cargando…</p></main><div id="modal" hidden></div>
+<footer>© Alalay Clothing Club · La Paz, Bolivia</footer>
+<script src="firebase-config.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,getDoc,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const {firebaseConfig,WHATSAPP,INSTAGRAM,TIKTOK}=window.ALALAY;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const bs=n=>"Bs "+Number(n||0).toLocaleString("es-BO",{maximumFractionDigits:2});
+let C=[],cat="Todo";
+const pic=i=>i.mini?`<img src="${i.mini}" alt="${esc(i.nombre)}" loading="lazy">`:`<div class="ph">${esc(i.nombre.slice(0,1))}</div>`;
+function draw(){const cats=["Todo",...new Set(C.map(i=>i.categoria).filter(Boolean))];
+ const l=C.filter(i=>cat=="Todo"||i.categoria==cat).sort((a,b)=>(a.vendida-b.vendida)||(b.ts-a.ts));
+ $("#app").innerHTML=`<p class="lead">Piezas únicas: un solo ejemplar de cada una. Si se va, no vuelve. <b>${C.filter(i=>!i.vendida).length}</b> disponibles.</p>
+ <div class="chips">${cats.map(c=>`<button class="chip ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+ <div class="grid">${l.map(i=>`<article class="card ${i.vendida?"sold":""}" data-o="${i.id}">${pic(i)}${i.vendida?'<span class="tag">VENDIDO</span>':""}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${bs(i.precio)}</p></div></article>`).join("")||'<p class="lead">Pronto subiremos nuevas piezas.</p>'}</div>`}
+async function modal(id){const i=C.find(x=>x.id==id);if(!i)return;const m=$("#modal");
+ const msg=encodeURIComponent("Hola Alalay, quiero la pieza: "+i.nombre+" ("+bs(i.precio)+")");
+ m.innerHTML=`<div class="mb"><div id="mi">${pic(i)}</div><div class="in"><h2>${esc(i.nombre)}</h2><p><b>${bs(i.precio)}</b> · ${esc(i.categoria)}</p><p>${esc(i.descripcion)}</p><p><small>Pieza única, sin tallas: se vende tal como está.</small></p>${i.vendida?"<p><b>Esta pieza ya se vendió.</b></p>":`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(WHATSAPP)}?text=${msg}">Pedir por WhatsApp</a> `}<button class="btn ghost" data-x="1">Cerrar</button></div></div>`;m.hidden=false;
+ try{const f=await getDoc(doc(db,"fotos",id));if(f.exists()&&f.data().img&&!m.hidden)$("#mi").innerHTML=`<img src="${f.data().img}" alt="${esc(i.nombre)}">`}catch(e){}}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-c]"),o=e.target.closest("[data-o]");
+ if(c){cat=c.dataset.c;draw()}else if(o)modal(o.dataset.o);else if(e.target.closest("[data-x]")||e.target.id=="modal")$("#modal").hidden=true});
+let db;
+if(firebaseConfig.apiKey.startsWith("PEGA"))$("#app").innerHTML='<p class="lead">Falta configurar firebase-config.js</p>';
+else{const fbApp=initializeApp(firebaseConfig);
+ try{db=initializeFirestore(fbApp,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fbApp)}
+ onSnapshot(collection(db,"catalogo"),s=>{C=s.docs.map(d=>({id:d.id,...d.data()}));draw()},()=>{$("#app").innerHTML='<p class="lead">No se pudo cargar el catálogo. Intenta de nuevo en un momento.</p>'})}
+</script></body></html>
