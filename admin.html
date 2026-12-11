@@ -37,14 +37,14 @@ try{db=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:pers
 const col=n=>collection(db,n),dc=(n,i)=>doc(db,n,i);
 let pend={p:false,m:false},P=[],M=[],tab="piezas",user=null,mini="",big="",started=false;
 const byTs=(a,b)=>(b.ts||0)-(a.ts||0);
-let unsubs=[],err="";
+let unsubs=[],err="",diag="";
 const fail=e=>{err=e.code=="permission-denied"?"perm":(e.message||"error");draw()};
-const errBox=()=>err=="perm"?`<div class="box" style="border-color:var(--bad)"><h3>Sin permiso</h3><p>Entraste como <b>${esc(user&&user.email)}</b>, pero Firebase no te deja leer los datos. Las reglas solo aceptan el correo del administrador. Cierra sesión y entra con ese correo.</p><button class="btn" data-a="out">Cerrar sesión</button></div>`:`<div class="box"><b>Error:</b> ${esc(err)}</div>`;
+const errBox=()=>err=="perm"?`<div class="box" style="border-color:var(--bad)"><h3>Sin permiso</h3><p>Entraste como <b>${esc(user&&user.email)}</b>, pero Firebase no te deja leer los datos. Las reglas solo aceptan el correo del administrador. Cierra sesión y entra con ese correo.</p><p><small>Datos para diagnóstico: ${esc(diag)}</small></p><button class="btn" data-a="out">Cerrar sesión</button></div>`:`<div class="box"><b>Error:</b> ${esc(err)}</div>`;
 function stop(){unsubs.forEach(f=>f());unsubs=[];started=false;P=[];M=[]}
 function start(){if(started)return;started=true;
  unsubs=[onSnapshot(col("piezas"),{includeMetadataChanges:true},s=>{pend.p=s.metadata.hasPendingWrites;P=s.docs.map(d=>({id:d.id,...d.data()})).sort(byTs);err="";draw()},fail),
  onSnapshot(col("movimientos"),{includeMetadataChanges:true},s=>{pend.m=s.metadata.hasPendingWrites;M=s.docs.map(d=>({id:d.id,...d.data()})).sort(byTs);draw()},fail)]}
-onAuthStateChanged(au,async u=>{stop();err="";user=u;if(u){try{await u.getIdToken(true)}catch(e){}start()}draw()});
+onAuthStateChanged(au,async u=>{stop();err="";diag="";user=u;if(u){try{await u.getIdToken(true)}catch(e){}start();u.getIdTokenResult().then(r=>{diag="uid "+u.uid+" · correo del token: "+(r.claims.email||"(ninguno)")+" · método: "+r.signInProvider+" · proyecto: "+firebaseConfig.projectId;draw()}).catch(()=>{})}draw()});
 const comp=(f,m,q)=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);r(c.toDataURL("image/jpeg",q))};im.src=fr.result};fr.readAsDataURL(f)});
 const login=()=>`<div class="box" style="max-width:340px;margin:20px auto"><h3>Entrar</h3><div class="f"><input id="em" type="email" placeholder="Correo de la marca"><input id="pw" type="password" placeholder="Contraseña"></div><button class="btn" data-a="login">Entrar</button>${location.protocol=="file:"?`<p><small>Abierto como archivo. Si el inicio de sesión falla, abre el panel con iniciar-local.cmd.</small></p>`:""}</div>`;
 const th=p=>p.mini?`<img class="th" src="${p.mini}" alt="">`:"";
