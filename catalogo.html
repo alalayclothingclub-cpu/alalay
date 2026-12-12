@@ -22,18 +22,19 @@ const {firebaseConfig,WHATSAPP,INSTAGRAM,TIKTOK}=window.ALALAY;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const bs=n=>"Bs "+Number(n||0).toLocaleString("es-BO",{maximumFractionDigits:2});
-let C=[],cat=location.hash=="#ofertas"?"Ofertas":"Todo";
+let C=[],cat=({"#ofertas":"Ofertas","#premium":"Premium"})[location.hash]||"Todo";
 const pct=i=>Math.round((1-i.precioOferta/i.precio)*100);
 const pr=i=>i.precioOferta?`<s style="color:var(--mut);font-weight:400">${bs(i.precio)}</s> <span class="out">${bs(i.precioOferta)}</span>`:bs(i.precio);
 const pic=i=>i.mini?`<img src="${i.mini}" alt="${esc(i.nombre)}" loading="lazy">`:`<div class="ph">${esc(i.nombre.slice(0,1))}</div>`;
-function draw(){const hay=C.some(i=>i.precioOferta&&!i.vendida);if(cat=="Ofertas"&&!hay)cat="Todo";const cats=["Todo",...(hay?["Ofertas"]:[]),...new Set(C.map(i=>i.categoria).filter(Boolean))];
- const l=C.filter(i=>cat=="Todo"||(cat=="Ofertas"?i.precioOferta&&!i.vendida:i.categoria==cat)).sort((a,b)=>(a.vendida-b.vendida)||(b.ts-a.ts));
+function draw(){const hay=C.some(i=>i.precioOferta&&!i.vendida);const hasP=C.some(i=>i.premium&&!i.vendida);if((cat=="Ofertas"&&!hay)||(cat=="Premium"&&!hasP))cat="Todo";const cats=["Todo",...(hay?["Ofertas"]:[]),...(hasP?["Premium"]:[]),...new Set(C.map(i=>i.categoria).filter(Boolean))];
+ const l=C.filter(i=>cat=="Todo"||(cat=="Ofertas"?i.precioOferta&&!i.vendida:cat=="Premium"?i.premium&&!i.vendida:i.categoria==cat)).sort((a,b)=>(a.vendida-b.vendida)||(b.ts-a.ts));
  $("#app").innerHTML=`<p class="lead">Piezas únicas: un solo ejemplar de cada una. Si se va, no vuelve. <b>${C.filter(i=>!i.vendida).length}</b> disponibles.</p>
+ ${cat=="Premium"?'<div class="hero" style="padding:0 0 10px"><img src="logo-premium.jpg" alt="Alalay Premium" style="max-width:220px"><p class="lead">Colección Premium</p></div>':""}
  <div class="chips">${cats.map(c=>`<button class="chip ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
- <div class="grid">${l.map(i=>`<article class="card ${i.vendida?"sold":""}" data-o="${i.id}">${pic(i)}${i.vendida?'<span class="tag">VENDIDO</span>':i.precioOferta?`<span class="tag" style="background:var(--bad);color:#fff">-${pct(i)}%</span>`:""}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${pr(i)}</p></div></article>`).join("")||'<p class="lead">Pronto subiremos nuevas piezas.</p>'}</div>`}
+ <div class="grid">${l.map(i=>`<article class="card ${i.vendida?"sold":""}" data-o="${i.id}">${pic(i)}${i.vendida?'<span class="tag">VENDIDO</span>':i.precioOferta?`<span class="tag" style="background:var(--bad);color:#fff">-${pct(i)}%</span>`:""}${i.premium&&!i.vendida?`<span class="tag" style="left:auto;right:8px;background:#b8923a;color:#fff">PREMIUM</span>`:""}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${pr(i)}</p></div></article>`).join("")||'<p class="lead">Pronto subiremos nuevas piezas.</p>'}</div>`}
 async function modal(id){const i=C.find(x=>x.id==id);if(!i)return;const m=$("#modal");
  const msg=encodeURIComponent("Hola Alalay, quiero la pieza: "+i.nombre+" ("+bs(i.precioOferta||i.precio)+")");
- m.innerHTML=`<div class="mb"><div id="mi">${pic(i)}</div><div class="in"><h2>${esc(i.nombre)}</h2><p><b>${pr(i)}</b>${i.precioOferta?" · ¡en oferta!":""} · ${esc(i.categoria)}</p><p>${esc(i.descripcion)}</p><p><small>Pieza única, sin tallas: se vende tal como está.</small></p>${i.vendida?"<p><b>Esta pieza ya se vendió.</b></p>":`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(WHATSAPP)}?text=${msg}">Pedir por WhatsApp</a> `}<button class="btn ghost" data-x="1">Cerrar</button></div></div>`;m.hidden=false;
+ m.innerHTML=`<div class="mb"><div id="mi">${pic(i)}</div><div class="in"><h2>${esc(i.nombre)}</h2><p><b>${pr(i)}</b>${i.precioOferta?" · ¡en oferta!":""} · ${esc(i.categoria)}${i.premium?" · ⭐ Premium":""}</p><p>${esc(i.descripcion)}</p><p><small>Pieza única, sin tallas: se vende tal como está.</small></p>${i.vendida?"<p><b>Esta pieza ya se vendió.</b></p>":`<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(WHATSAPP)}?text=${msg}">Pedir por WhatsApp</a> `}<button class="btn ghost" data-x="1">Cerrar</button></div></div>`;m.hidden=false;
  try{const f=await getDoc(doc(db,"fotos",id));if(f.exists()&&f.data().img&&!m.hidden)$("#mi").innerHTML=`<img src="${f.data().img}" alt="${esc(i.nombre)}">`}catch(e){}}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-c]"),o=e.target.closest("[data-o]");
  if(c){cat=c.dataset.c;draw()}else if(o)modal(o.dataset.o);else if(e.target.closest("[data-x]")||e.target.id=="modal")$("#modal").hidden=true});

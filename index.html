@@ -17,6 +17,7 @@
 <p class="lead">Piezas únicas, lavadas y planchadas, listas para estrenar. Un solo ejemplar de cada una.</p>
 <a class="btn" href="catalogo.html">Ver el catálogo</a></section>
 <section id="of" hidden><h2 class="t">🏷️ Ofertas</h2><div id="ofg" class="grid"></div><p class="lead"><a class="btn" href="catalogo.html#ofertas">Ver todas las ofertas</a></p></section>
+<section id="pm" hidden><h2 class="t">⭐ Premium</h2><div class="hero" style="padding-top:0"><img src="logo-premium.jpg" alt="Alalay Premium" style="max-width:200px"></div><div id="pmg" class="grid"></div><p class="lead"><a class="btn" href="catalogo.html#premium">Ver colección Premium</a></p></section>
 <h2 class="t">Cómo comprar</h2>
 <div class="steps"><div><b>1. Elige</b><br>Mira el catálogo y encuentra tu pieza. Cada una es única y no tiene tallas: te damos las medidas.</div><div><b>2. Escríbenos</b><br>Con un clic te abre WhatsApp con tu pedido listo para enviar.</div><div><b>3. Recíbela</b><br>Coordinamos entrega o recojo en La Paz.</div></div>
 <h2 class="t">Últimas piezas</h2><div id="ult" class="grid"></div>
@@ -39,8 +40,9 @@ else{const fbApp=initializeApp(firebaseConfig);let db;
  onSnapshot(collection(db,"catalogo"),s=>{
  const all=s.docs.map(d=>d.data()).filter(i=>!i.vendida).sort((a,b)=>b.ts-a.ts);
  const pct=i=>Math.round((1-i.precioOferta/i.precio)*100);
- const card=(i,h)=>`<a class="card" href="${h}">${i.mini?`<img src="${i.mini}" alt="${esc(i.nombre)}" loading="lazy">`:`<div class="ph">${esc(i.nombre.slice(0,1))}</div>`}${i.precioOferta?`<span class="tag" style="background:var(--bad);color:#fff">-${pct(i)}%</span>`:""}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${i.precioOferta?`<s style="color:var(--mut);font-weight:400">${bs(i.precio)}</s> <span class="out">${bs(i.precioOferta)}</span>`:bs(i.precio)}</p></div></a>`;
+ const card=(i,h)=>`<a class="card" href="${h}">${i.mini?`<img src="${i.mini}" alt="${esc(i.nombre)}" loading="lazy">`:`<div class="ph">${esc(i.nombre.slice(0,1))}</div>`}${i.precioOferta?`<span class="tag" style="background:var(--bad);color:#fff">-${pct(i)}%</span>`:""}${i.premium?`<span class="tag" style="left:auto;right:8px;background:#b8923a;color:#fff">PREMIUM</span>`:""}<div class="ct"><h3>${esc(i.nombre)}</h3><p>${i.precioOferta?`<s style="color:var(--mut);font-weight:400">${bs(i.precio)}</s> <span class="out">${bs(i.precioOferta)}</span>`:bs(i.precio)}</p></div></a>`;
  const of=all.filter(i=>i.precioOferta).slice(0,4);
+ const pm=all.filter(i=>i.premium).slice(0,4);$("#pm").hidden=!pm.length;$("#pmg").innerHTML=pm.map(i=>card(i,"catalogo.html#premium")).join("");
  $("#of").hidden=!of.length;$("#ofg").innerHTML=of.map(i=>card(i,"catalogo.html#ofertas")).join("");
  $("#ult").innerHTML=all.slice(0,4).map(i=>card(i,"catalogo.html")).join("")||'<p class="lead" style="grid-column:1/-1">Pronto subiremos nuevas piezas.</p>'},()=>{})};
 </script></body></html>
